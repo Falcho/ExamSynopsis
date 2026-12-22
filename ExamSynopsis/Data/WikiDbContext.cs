@@ -1,5 +1,4 @@
 using ExamSynopsis.Models;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace ExamSynopsis.Data;
