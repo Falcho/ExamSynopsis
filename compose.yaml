@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: wiki
+      POSTGRES_PASSWORD: wiki
+      POSTGRES_DB: wiki
+    ports:
+      - "5433:5432"
+    volumes:
+      - wiki-data:/var/lib/postgresql/data
+
+volumes:
+  wiki-data:
