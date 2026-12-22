@@ -116,11 +116,11 @@ Namespaces følger mapperne: `ExamSynopsis.Models`, `ExamSynopsis.Data` og `Exam
 
 ## Hvad metoderne gør
 
-| Metode | `AuditedPageService` (A) | `VersionedPageService` (B) |
-|---|---|---|
-| `CreatePageAsync` | Indsætter `AuditedPage`; triggeren skriver logposten | Indsætter `VersionedPage` og `PageRevision` nr. 1 |
-| `EditPageAsync` | Opdaterer `AuditedPage`; triggeren gemmer det gamle indhold | Indsætter `PageRevision` med højeste nummer + 1 |
-| `GetPageAtAsync` | Kalder `get_audited_page_at` | Kalder `get_versioned_page_at` |
+| Metode            | `AuditedPageService` (A)                                    | `VersionedPageService` (B)                        |
+| ----------------- | ----------------------------------------------------------- | ------------------------------------------------- |
+| `CreatePageAsync` | Indsætter `AuditedPage`; triggeren skriver logposten        | Indsætter `VersionedPage` og `PageRevision` nr. 1 |
+| `EditPageAsync`   | Opdaterer `AuditedPage`; triggeren gemmer det gamle indhold | Indsætter `PageRevision` med højeste nummer + 1   |
+| `GetPageAtAsync`  | Kalder `get_audited_page_at`                                | Kalder `get_versioned_page_at`                    |
 
 `GetPageAtAsync` returnerer `null`, hvis siden ikke fandtes på tidspunktet.
 
