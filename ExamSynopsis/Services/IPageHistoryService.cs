@@ -1,4 +1,4 @@
-namespace ExamSynopsis.Servicesl;
+namespace ExamSynopsis.Services;
 
 public interface IPageHistoryService
 {
