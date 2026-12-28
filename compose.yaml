@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: wiki
       POSTGRES_DB: wiki
     ports:
-      - "5433:5432"
+      - "5434:5432"
     volumes:
       - wiki-data:/var/lib/postgresql/data
 

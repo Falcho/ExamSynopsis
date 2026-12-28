@@ -20,7 +20,7 @@ namespace ExamSynopsis.Migrations
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+            NpgsqlModelBuilderExtensions.UseIdentityAlwaysColumns(modelBuilder);
 
             modelBuilder.Entity("ExamSynopsis.Models.AuditedPage", b =>
                 {
@@ -29,7 +29,7 @@ namespace ExamSynopsis.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Content")
                         .IsRequired()
@@ -65,7 +65,7 @@ namespace ExamSynopsis.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("ChangedAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -97,7 +97,12 @@ namespace ExamSynopsis.Migrations
                     b.HasIndex("PageId")
                         .HasDatabaseName("ix_page_audit_entries_page_id");
 
-                    b.ToTable("page_audit_entries", (string)null);
+                    b.ToTable("page_audit_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_page_audit_entries_old_content", "(operation = 'INSERT') = (old_content is null)");
+
+                            t.HasCheckConstraint("ck_page_audit_entries_operation", "operation in ('INSERT', 'UPDATE')");
+                        });
                 });
 
             modelBuilder.Entity("ExamSynopsis.Models.PageRevision", b =>
@@ -129,7 +134,10 @@ namespace ExamSynopsis.Migrations
                     b.HasIndex("CreatedBy")
                         .HasDatabaseName("ix_page_revisions_created_by");
 
-                    b.ToTable("page_revisions", (string)null);
+                    b.ToTable("page_revisions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_page_revisions_revision_number", "revision_number > 0");
+                        });
                 });
 
             modelBuilder.Entity("ExamSynopsis.Models.User", b =>
@@ -139,7 +147,7 @@ namespace ExamSynopsis.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -159,7 +167,7 @@ namespace ExamSynopsis.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -177,7 +185,7 @@ namespace ExamSynopsis.Migrations
                     b.HasOne("ExamSynopsis.Models.User", null)
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_audited_pages_users_updated_by");
                 });
@@ -187,14 +195,14 @@ namespace ExamSynopsis.Migrations
                     b.HasOne("ExamSynopsis.Models.User", null)
                         .WithMany()
                         .HasForeignKey("ChangedBy")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_page_audit_entries_users_changed_by");
 
                     b.HasOne("ExamSynopsis.Models.AuditedPage", null)
                         .WithMany("AuditEntries")
                         .HasForeignKey("PageId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_page_audit_entries_audited_pages_page_id");
                 });
@@ -204,14 +212,14 @@ namespace ExamSynopsis.Migrations
                     b.HasOne("ExamSynopsis.Models.User", null)
                         .WithMany()
                         .HasForeignKey("CreatedBy")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_page_revisions_users_created_by");
 
                     b.HasOne("ExamSynopsis.Models.VersionedPage", null)
                         .WithMany("Revisions")
                         .HasForeignKey("PageId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_page_revisions_versioned_pages_page_id");
                 });
