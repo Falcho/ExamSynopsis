@@ -10,12 +10,12 @@ namespace ExamSynopsis.Services;
 
 public class AuditedPageService : IPageHistoryService
 {
-    
+
     private WikiDbContext _db;
-    
+
     public AuditedPageService(WikiDbContext db)
     {
-        _db = db; 
+        _db = db;
     }
 
     public async Task CreatePageAsync(string title, string content, int userId, DateTime atUtc)
@@ -34,25 +34,50 @@ public class AuditedPageService : IPageHistoryService
             ChangedBy = userId,
             ChangedAtUtc = atUtc
         };
-        
+
         auditedPage.AuditEntries.Add(createdPageAudit);
 
         await _db.PageAuditEntries.AddAsync(createdPageAudit);
         await _db.AuditedPages.AddAsync(auditedPage);
-        await _db.SaveChangesAsync();        
+        await _db.SaveChangesAsync();
     }
 
     public async Task EditPageAsync(int pageId, string content, int userId, DateTime atUtc)
     {
-       PageRevision page = await _db.PageRevisions.FirstOrDefaultAsync(page => page.PageId == pageId);
+        VersionedPage pageVersion = await _db.VersionedPages.Where(pv => pv.Id == pageId)
+                                                            .OrderByDescending(pv => pv.Revisions)
+                                                            .FirstOrDefaultAsync();
+        
+        AuditedPage auditedPage = new AuditedPage
+        {
+            Title = pageVersion.Title,
+            Content = content,
+            UpdatedBy = userId,
+            UpdatedAtUtc = atUtc
+        };
+        
+        PageAuditEntry editedPageAudit = new PageAuditEntry
+        {
+            Operation = "UPDATE",
+            ChangedBy = userId,
+            ChangedAtUtc = atUtc
+        };
 
-       
+        auditedPage.AuditEntries.Add(editedPageAudit);
+
+        await _db.AuditedPages.AddAsync(auditedPage);
+        await _db.PageAuditEntries.AddAsync(editedPageAudit);
+        await _db.SaveChangesAsync();
     }
 
     public async Task<PageVersion> GetPageAtAsync(int pageId, DateTime atUtc)
     {
+        PageVersion pageVersion = new PageVersion
+        {
+            
+        };
 
-        return await Task.FromResult(PageVersion.);
+        return pageVersion;
     }
 }
 

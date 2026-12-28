@@ -10,10 +10,10 @@ public class VersionedPageService : IPageHistoryService
     {
         _db = db;
     }
-    public async Task<int> CreatePageAsync(string title, string content, int userId, DateTime atUtc)
+    public async Task CreatePageAsync(string title, string content, int userId, DateTime atUtc)
     {
         int pageId = 0;
-        return pageId;
+        return;
     }
 
     public async Task EditPageAsync(int pageId, string content, int userId, DateTime atUtc)
@@ -23,6 +23,11 @@ public class VersionedPageService : IPageHistoryService
 
     public async Task<PageVersion> GetPageAtAsync(int pageId, DateTime atUtc)
     {
-        return await Task.FromResult(PageVersion.);
+        PageVersion pageVersion = new PageVersion
+        {
+            
+        };
+
+        return pageVersion;
     }
 }
