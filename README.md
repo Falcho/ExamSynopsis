@@ -16,3 +16,19 @@ Kør derefter Start igen.
 
 ## Forbindelse
 `localhost:5434`. Database, bruger og adgangskode er `wiki`.
+
+## Kør scripts
+Start databasen først:
+```powershell
+docker compose up -d
+```
+
+Kør derefter et PowerShell-script fra projektets rodmappe:
+```powershell
+.\scripts\run.ps1 export-results
+```
+
+Filendelsen `.ps1` er valgfri:
+```powershell
+.\scripts\run.ps1 export-results.ps1
+```

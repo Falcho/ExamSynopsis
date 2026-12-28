@@ -1,6 +1,10 @@
+<#
+Runs the SQL queries and writes each result to its own Markdown section.
+#>
+
 param(
-    [string]$QueryFile = (Join-Path $PSScriptRoot 'sql/queries.sql'),
-    [string]$OutputFile = (Join-Path $PSScriptRoot 'results.md')
+    [string]$QueryFile = (Join-Path $PSScriptRoot '../sql/queries.sql'),
+    [string]$OutputFile = (Join-Path $PSScriptRoot '../results.md')
 )
 
 $queries = [regex]::Matches(
@@ -15,7 +19,7 @@ if ($queries.Count -eq 0) {
 $markdown = [System.Collections.Generic.List[string]]::new()
 $index = 0
 
-Push-Location $PSScriptRoot
+Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     foreach ($match in $queries) {
         $index++
