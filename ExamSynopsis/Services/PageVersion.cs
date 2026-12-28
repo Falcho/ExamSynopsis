@@ -2,7 +2,7 @@ namespace ExamSynopsis.Services;
 
 public record PageVersion
 {
-    string Content;
-    int EditedBy;
-    DateTime EditedAtUtc;
+    public string Content;
+    public int EditedBy;
+    public DateTime EditedAtUtc {get;set;}
 }
