@@ -33,17 +33,15 @@ public class AuditedPageService : IPageHistoryService
         await _db.AuditedPages.Where(ap => ap.Title == auditedPage.Title)
                               .ExecuteUpdateAsync(column => column
                               .SetProperty(ap => ap.Content, content));
-        
-=======
-        await _db.AuditedPages.AddAsync(auditedPage);
 
->>>>>>> Stashed changes
         await _db.SaveChangesAsync();
         AuditedPage newAuditPage = await _db.AuditedPages
                                    .OrderByDescending(ap => ap.Id)
                                    .FirstOrDefaultAsync();
-
-        return newAuditPage.Id;
+        if (newAuditPage != null)
+            return newAuditPage.Id;
+        else
+            throw new InvalidOperationException("The audited page was not created.");
     }
 
     public async Task EditPageAsync(int pageId, string content, int userId, DateTime atUtc)
@@ -61,7 +59,7 @@ public class AuditedPageService : IPageHistoryService
                               .SetProperty(ap => ap.UpdatedBy, userId)
                               .SetProperty(ap => ap.UpdatedAtUtc, atUtc));
             await _db.SaveChangesAsync();
-        }        
+        }
         else
             throw new Exception("Audited page not found");
     }
