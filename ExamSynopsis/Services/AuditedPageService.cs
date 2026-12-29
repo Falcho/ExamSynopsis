@@ -29,10 +29,8 @@ public class AuditedPageService : IPageHistoryService
             UpdatedAtUtc = atUtc
         };
 
-<<<<<<< Updated upstream
-        await _db.AuditedPages.Where(ap => ap.Title == auditedPage.Title)
-                              .ExecuteUpdateAsync(column => column
-                              .SetProperty(ap => ap.Content, content));
+
+        await _db.AuditedPages.AddAsync(auditedPage);
 
         await _db.SaveChangesAsync();
         AuditedPage newAuditPage = await _db.AuditedPages
@@ -67,11 +65,6 @@ public class AuditedPageService : IPageHistoryService
     public async Task<PageVersion?> GetPageAtAsync(int pageId, DateTime atUtc)
     {
         var historicPage = await _db.PageAuditEntries
-<<<<<<< Updated upstream
-                           .Where(pae => pae.ChangedAtUtc == atUtc && pae.Id == pageId)
-                           .FirstOrDefaultAsync();
-      
-=======
             .Where(pae => pae.PageId == pageId &&
                           pae.ChangedAtUtc <= atUtc)
             .OrderByDescending(pae => pae.ChangedAtUtc)
@@ -98,7 +91,6 @@ public class AuditedPageService : IPageHistoryService
 
             return newestPageVersion;
         }
->>>>>>> Stashed changes
 
         PageVersion pageVersion = new PageVersion
         {
