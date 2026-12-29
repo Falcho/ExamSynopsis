@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using ExamSynopsis.Data;
 using ExamSynopsis.Migrations;
 using ExamSynopsis.Models;
@@ -28,10 +29,15 @@ public class AuditedPageService : IPageHistoryService
             UpdatedAtUtc = atUtc
         };
 
+<<<<<<< Updated upstream
         await _db.AuditedPages.Where(ap => ap.Title == auditedPage.Title)
                               .ExecuteUpdateAsync(column => column
                               .SetProperty(ap => ap.Content, content));
         
+=======
+        await _db.AuditedPages.AddAsync(auditedPage);
+
+>>>>>>> Stashed changes
         await _db.SaveChangesAsync();
         AuditedPage newAuditPage = await _db.AuditedPages
                                    .OrderByDescending(ap => ap.Id)
@@ -51,25 +57,56 @@ public class AuditedPageService : IPageHistoryService
         {
             await _db.AuditedPages.Where(ap => ap.Id == pageId)
                               .ExecuteUpdateAsync(column => column
-                              .SetProperty(ap => ap.Content, content));
+                              .SetProperty(ap => ap.Content, content)
+                              .SetProperty(ap => ap.UpdatedBy, userId)
+                              .SetProperty(ap => ap.UpdatedAtUtc, atUtc));
             await _db.SaveChangesAsync();
         }        
         else
             throw new Exception("Audited page not found");
     }
 
-    public async Task<PageVersion> GetPageAtAsync(int pageId, DateTime atUtc)
+    public async Task<PageVersion?> GetPageAtAsync(int pageId, DateTime atUtc)
     {
         var historicPage = await _db.PageAuditEntries
+<<<<<<< Updated upstream
                            .Where(pae => pae.ChangedAtUtc == atUtc && pae.Id == pageId)
                            .FirstOrDefaultAsync();
       
+=======
+            .Where(pae => pae.PageId == pageId &&
+                          pae.ChangedAtUtc <= atUtc)
+            .OrderByDescending(pae => pae.ChangedAtUtc)
+            .FirstOrDefaultAsync();
+
+        if (historicPage == null)
+            return null;
+
+
+        var newerHistoricPage = await _db.PageAuditEntries.Where(pae => pae.Id > historicPage.Id && pae.PageId == pageId)
+                                                          .OrderBy(pae => pae.Id)
+                                                          .FirstOrDefaultAsync();
+
+        if (newerHistoricPage == null)
+        {
+            var currentPage = await _db.AuditedPages.Where(ap => ap.Id == pageId).FirstOrDefaultAsync(); 
+            
+            PageVersion newestPageVersion = new PageVersion
+            {
+                Content = currentPage.Content,
+                EditedBy = currentPage.UpdatedBy,
+                EditedAtUtc = currentPage.UpdatedAtUtc
+            };
+
+            return newestPageVersion;
+        }
+>>>>>>> Stashed changes
 
         PageVersion pageVersion = new PageVersion
         {
-            Content = historicPage.OldContent,
+            Content = newerHistoricPage.OldContent,
             EditedBy = historicPage.ChangedBy,
-            EditedAtUtc = atUtc
+            EditedAtUtc = historicPage.ChangedAtUtc
         };
 
         return pageVersion;

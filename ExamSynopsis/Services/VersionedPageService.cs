@@ -20,6 +20,7 @@ public class VersionedPageService : IPageHistoryService
         };
         PageRevision pageRevision = new PageRevision
         {
+            RevisionNumber = 1,
             Content = content,
             CreatedBy = userId,
             CreatedAtUtc = atUtc
@@ -28,6 +29,7 @@ public class VersionedPageService : IPageHistoryService
         versionedPage.Revisions.Add(pageRevision);
 
         await _db.PageRevisions.AddAsync(pageRevision);
+        await _db.VersionedPages.AddAsync(versionedPage);
         await _db.SaveChangesAsync();
         
         PageRevision newPageRevision = await _db.PageRevisions.OrderByDescending(pr => pr.PageId).FirstOrDefaultAsync();
@@ -39,12 +41,19 @@ public class VersionedPageService : IPageHistoryService
 
     public async Task EditPageAsync(int pageId, string content, int userId, DateTime atUtc)
     {
-        VersionedPage pageVersion = await _db.VersionedPages.Where(pv => pv.Id == pageId)
-                                                            .OrderByDescending(pv => pv.Revisions)
+        VersionedPage pageVersion = await _db.VersionedPages.Where(vp => vp.Id == pageId)
+                                                            .OrderByDescending(vp => vp.Revisions.Max(r=>r.CreatedAtUtc))
                                                             .FirstOrDefaultAsync();
 
+        int numberOfRevisions = _db.PageRevisions
+                                .Where(pr => pr.PageId == pageId)
+                                .OrderBy(pr => pr.RevisionNumber)
+                                .Count();
+       
         PageRevision pageRevision = new PageRevision
         {
+            PageId = pageVersion.Id,
+            RevisionNumber = numberOfRevisions + 1,
             Content = content,
             CreatedBy = userId,
             CreatedAtUtc = atUtc
@@ -60,11 +69,14 @@ public class VersionedPageService : IPageHistoryService
             .OrderByDescending(pr => pr.CreatedAtUtc)
             .FirstOrDefaultAsync();
 
+        if( revision == null)
+            return null; 
+        
         PageVersion pageVersion = new PageVersion
         {
             Content = revision.Content,
             EditedBy = revision.CreatedBy,
-            EditedAtUtc = atUtc
+            EditedAtUtc = revision.CreatedAtUtc
         };
 
         return pageVersion;
