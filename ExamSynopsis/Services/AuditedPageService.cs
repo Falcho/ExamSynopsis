@@ -42,12 +42,14 @@ public class AuditedPageService : IPageHistoryService
         await _db.SaveChangesAsync();
     }
 
-    public async Task EditPageAsync(int pageId, string content, int userId, DateTime atUtc)
+    public async Task<PageAuditEntry> EditPageAsync(int pageId, string content, int userId, DateTime atUtc)
     {
         VersionedPage pageVersion = await _db.VersionedPages.Where(pv => pv.Id == pageId)
                                                             .OrderByDescending(pv => pv.Revisions)
                                                             .FirstOrDefaultAsync();
-        
+        if(pageVersion == null)
+            return null;
+
         AuditedPage auditedPage = new AuditedPage
         {
             Title = pageVersion.Title,
@@ -55,7 +57,7 @@ public class AuditedPageService : IPageHistoryService
             UpdatedBy = userId,
             UpdatedAtUtc = atUtc
         };
-        
+
         PageAuditEntry editedPageAudit = new PageAuditEntry
         {
             Operation = "UPDATE",
@@ -68,13 +70,25 @@ public class AuditedPageService : IPageHistoryService
         await _db.AuditedPages.AddAsync(auditedPage);
         await _db.PageAuditEntries.AddAsync(editedPageAudit);
         await _db.SaveChangesAsync();
+
+        return editedPageAudit;
     }
 
     public async Task<PageVersion> GetPageAtAsync(int pageId, DateTime atUtc)
     {
+        var revision = await _db.PageRevisions
+            .Where(pr => pr.PageId == pageId && pr.CreatedAtUtc <= atUtc)
+            .OrderByDescending(pr => pr.CreatedAtUtc)
+            .FirstOrDefaultAsync();
+
+        if (revision == null)
+            return null;
+
         PageVersion pageVersion = new PageVersion
         {
-            
+            Content = revision.Content,
+            EditedBy = revision.CreatedBy,
+            EditedAtUtc = revision.CreatedAtUtc
         };
 
         return pageVersion;
