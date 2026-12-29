@@ -18,7 +18,7 @@ public class AuditedPageService : IPageHistoryService
         _db = db;
     }
 
-    public async Task CreatePageAsync(string title, string content, int userId, DateTime atUtc)
+    public async Task<int> CreatePageAsync(string title, string content, int userId, DateTime atUtc)
     {
         AuditedPage auditedPage = new AuditedPage
         {
@@ -28,67 +28,48 @@ public class AuditedPageService : IPageHistoryService
             UpdatedAtUtc = atUtc
         };
 
-        PageAuditEntry createdPageAudit = new PageAuditEntry
-        {
-            Operation = "INSERT",
-            ChangedBy = userId,
-            ChangedAtUtc = atUtc
-        };
-
-        auditedPage.AuditEntries.Add(createdPageAudit);
-
-        await _db.PageAuditEntries.AddAsync(createdPageAudit);
-        await _db.AuditedPages.AddAsync(auditedPage);
+        await _db.AuditedPages.Where(ap => ap.Title == auditedPage.Title)
+                              .ExecuteUpdateAsync(column => column
+                              .SetProperty(ap => ap.Content, content));
+        
         await _db.SaveChangesAsync();
+        AuditedPage newAuditPage = await _db.AuditedPages
+                                   .OrderByDescending(ap => ap.Id)
+                                   .FirstOrDefaultAsync();
+
+        return newAuditPage.Id;
     }
 
-    public async Task<PageAuditEntry> EditPageAsync(int pageId, string content, int userId, DateTime atUtc)
+    public async Task EditPageAsync(int pageId, string content, int userId, DateTime atUtc)
     {
-        VersionedPage pageVersion = await _db.VersionedPages.Where(pv => pv.Id == pageId)
-                                                            .OrderByDescending(pv => pv.Revisions)
-                                                            .FirstOrDefaultAsync();
-        if(pageVersion == null)
-            return null;
+        AuditedPage auditedPage = await _db.AuditedPages
+                                    .Where(ap => ap.Id == pageId)
+                                    .OrderByDescending(ap => ap.UpdatedAtUtc)
+                                    .FirstOrDefaultAsync();
 
-        AuditedPage auditedPage = new AuditedPage
+        if (auditedPage != null)
         {
-            Title = pageVersion.Title,
-            Content = content,
-            UpdatedBy = userId,
-            UpdatedAtUtc = atUtc
-        };
-
-        PageAuditEntry editedPageAudit = new PageAuditEntry
-        {
-            Operation = "UPDATE",
-            ChangedBy = userId,
-            ChangedAtUtc = atUtc
-        };
-
-        auditedPage.AuditEntries.Add(editedPageAudit);
-
-        await _db.AuditedPages.AddAsync(auditedPage);
-        await _db.PageAuditEntries.AddAsync(editedPageAudit);
-        await _db.SaveChangesAsync();
-
-        return editedPageAudit;
+            await _db.AuditedPages.Where(ap => ap.Id == pageId)
+                              .ExecuteUpdateAsync(column => column
+                              .SetProperty(ap => ap.Content, content));
+            await _db.SaveChangesAsync();
+        }        
+        else
+            throw new Exception("Audited page not found");
     }
 
     public async Task<PageVersion> GetPageAtAsync(int pageId, DateTime atUtc)
     {
-        var revision = await _db.PageRevisions
-            .Where(pr => pr.PageId == pageId && pr.CreatedAtUtc <= atUtc)
-            .OrderByDescending(pr => pr.CreatedAtUtc)
-            .FirstOrDefaultAsync();
-
-        if (revision == null)
-            return null;
+        var historicPage = await _db.PageAuditEntries
+                           .Where(pae => pae.ChangedAtUtc == atUtc && pae.Id == pageId)
+                           .FirstOrDefaultAsync();
+      
 
         PageVersion pageVersion = new PageVersion
         {
-            Content = revision.Content,
-            EditedBy = revision.CreatedBy,
-            EditedAtUtc = revision.CreatedAtUtc
+            Content = historicPage.OldContent,
+            EditedBy = historicPage.ChangedBy,
+            EditedAtUtc = atUtc
         };
 
         return pageVersion;
